@@ -1,0 +1,55 @@
+@startuml
+!include <C4/C4_Component>
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama de Componentes (C3) — Container da Aplicação Web e API (Horalis)
+
+Container(nginx, "Reverse Proxy", "Nginx 1.27", "Encaminha requisições HTTP via FastCGI")
+ContainerDb(postgres, "Banco de Dados", "PostgreSQL 16 (RDS)", "Schema único public com tenant_id")
+ContainerDb(redis, "Cache, Filas e Sessões", "Redis 7.2 (ElastiCache)", "Sessões HTTP e cache/rate limiting (db 1)")
+ContainerDb(s3, "Object Storage", "Amazon S3 (S3Mock em dev)", "Bucket privado de anexos")
+System_Ext(sentry, "Sentry", "Monitoramento de exceções")
+
+Container_Boundary(app, "Aplicação Web e API (PHP 8.2 / Laravel 10)") {
+    Component(auth_tenancy, "Autenticação e Multi-tenancy", "Laravel Auth, Sanctum, IdentificarTenant, TenantContext", "Autentica sessão web ou Bearer token Sanctum e define o tenant atual por requisição")
+    Component(painel_web, "Controllers do Painel Web e Views Blade", "Agenda, Agendamento, Paciente, Profissional, Anexo, ListaEspera, LoginController", "Processa requisições HTML do painel da clínica e renderiza views Blade")
+    Component(api_v1, "Controllers da API REST v1", "Api/V1 AuthController, HorarioController, AgendamentoController, AgendamentoResource", "Expõe endpoints JSON /api/v1 com rate limiting (throttle:api) e lock pessimista na marcação")
+
+    Component(disponibilidade, "Serviço de Disponibilidade", "App/Agenda/Disponibilidade", "Calcula horários livres, valida bloqueios/feriados e detecta conflitos de agenda")
+    Component(anexos_svc, "Serviço de Armazenamento de Anexos", "App/Anexos/ArmazenamentoAnexos", "Envia arquivos ao S3 sob prefixo do tenant e assina localmente temporaryUrl (10 min)")
+    Component(criptografia, "Criptografia e Hash de CPF", "App/Criptografia/HashCpf e Casts Encrypted", "Criptografa CPF e notas clínicas (AES-256-CBC) e gera cpf_hash (HMAC-SHA256)")
+    Component(eventos, "Eventos de Domínio e Listeners", "AgendamentoStatusAlterado, RegistrarMudancaDeStatus, AvisarListaEspera", "Registra auditoria em log e marca lista de espera quando um agendamento muda de status")
+    Component(models, "Camada de Domínio (Models Eloquent)", "BelongsToTenant, TenantScope, Tenant, User, Paciente, Profissional, Servico, Disponibilidade, Bloqueio, Agendamento, Anexo, ListaEspera", "Aplica escopo global tenant_id e persiste todas as entidades no PostgreSQL")
+    Component(exception_handler, "Manipulador Global de Exceções", "App/Exceptions/Handler", "Captura exceções não tratadas e encaminha ao Sentry")
+}
+
+Rel(nginx, auth_tenancy, "Encaminha requisições web e /api/v1", "FastCGI")
+Rel(auth_tenancy, painel_web, "Autoriza sessão e tenant para rotas web", "PHP")
+Rel(auth_tenancy, api_v1, "Autoriza token Sanctum e tenant para /api/v1", "PHP")
+Rel(auth_tenancy, redis, "Lê e grava sessões HTTP", "TCP / Redis")
+Rel(auth_tenancy, models, "Consulta Tenant, User, Paciente e personal_access_tokens", "Eloquent")
+
+Rel(painel_web, disponibilidade, "Valida bloqueios e conflitos na marcação", "PHP")
+Rel(painel_web, anexos_svc, "Solicita upload e URL pré-assinada de download", "PHP")
+Rel(painel_web, criptografia, "Calcula cpf_hash para busca e validação de unicidade", "PHP")
+Rel(painel_web, models, "Lê e grava entidades da clínica", "Eloquent")
+
+Rel(api_v1, redis, "Aplica rate limiting (throttle:api, 60 req/min)", "TCP / Redis")
+Rel(api_v1, disponibilidade, "Calcula horários livres e valida conflitos", "PHP")
+Rel(api_v1, models, "Consulta, cria com lockForUpdate e cancela agendamentos", "Eloquent")
+
+Rel(disponibilidade, models, "Consulta disponibilidades, bloqueios e agendamentos", "Eloquent")
+Rel(anexos_svc, s3, "Faz upload do arquivo (put)", "HTTPS / S3 API")
+Rel(anexos_svc, models, "Cria metadados do anexo", "Eloquent")
+
+Rel(models, criptografia, "Aplica cast encrypted e recalcula cpf_hash ao salvar", "PHP")
+Rel(models, eventos, "Dispara AgendamentoStatusAlterado em alterarStatus()", "Laravel Events")
+Rel(eventos, models, "Atualiza avisado_em na tabela lista_espera", "Eloquent")
+Rel(models, postgres, "Executa queries SQL filtradas por tenant_id", "TCP / PostgreSQL (PDO)")
+
+Rel(painel_web, exception_handler, "Propaga exceções não tratadas", "PHP")
+Rel(api_v1, exception_handler, "Propaga exceções não tratadas", "PHP")
+Rel(exception_handler, sentry, "Reporta exceções capturadas", "HTTPS / JSON")
+
+@enduml
