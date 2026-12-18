@@ -1,4 +1,4 @@
-# ADR-014: Adotar WhatsApp via Meta Cloud API direta como canal principal de lembretes com fallback para SMS
+# ADR-013: Adotar WhatsApp via Meta Cloud API direta como canal principal de lembretes com fallback para SMS
 
 - **Status:** Accepted
 - **Date:** 2023-09-12

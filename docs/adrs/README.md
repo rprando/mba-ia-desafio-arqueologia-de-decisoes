@@ -15,7 +15,7 @@ Este catálogo reúne as decisões arquiteturais reconstruídas da **Horalis** n
 | 001 | [Adotar monólito PHP com Laravel e renderização server-side em Blade](ADR-001-monolito-laravel-com-blade.md) | `Accepted` | 2019-04-02 | — |
 | 002 | [Isolar dados de multi-tenancy por schema por clínica no PostgreSQL](ADR-002-multi-tenancy-schema-por-clinica.md) | `Superseded` | 2019-04-02 | `superseded by` [ADR-011](ADR-011-unificacao-multi-tenancy-schema-unico-tenant-id.md) |
 | 003 | [Processar lembretes de forma assíncrona com fila Redis e worker dedicado](ADR-003-fila-redis-e-worker-para-lembretes.md) | `Accepted` | 2020-02-12 | — |
-| 004 | [Abstrair canais de lembrete com interface CanalLembrete e adotar SMS via Twilio](ADR-004-interface-canais-lembrete-e-sms-twilio.md) | `Accepted` | 2020-03-10 | `depends on` [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md); `amended by` [ADR-014](ADR-014-whatsapp-cloud-api-principal-com-fallback-sms.md) |
+| 004 | [Abstrair canais de lembrete com interface CanalLembrete e adotar SMS via Twilio](ADR-004-interface-canais-lembrete-e-sms-twilio.md) | `Accepted` | 2020-03-10 | `depends on` [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md); `amended by` [ADR-013](ADR-013-whatsapp-cloud-api-principal-com-fallback-sms.md) |
 | 005 | [Expor API REST versionada na URL (/api/v1) no mesmo monólito para o app do paciente](ADR-005-api-rest-versionada-url-no-monolito.md) | `Accepted` | 2021-02-17 | `depends on` [ADR-001](ADR-001-monolito-laravel-com-blade.md) |
 | 006 | [Autenticar pacientes na API com Laravel Sanctum (tokens opacos por dispositivo)](ADR-006-autenticacao-api-com-laravel-sanctum.md) | `Accepted` | 2021-02-17 | `depends on` [ADR-005](ADR-005-api-rest-versionada-url-no-monolito.md); `relates to` [ADR-002](ADR-002-multi-tenancy-schema-por-clinica.md), [ADR-011](ADR-011-unificacao-multi-tenancy-schema-unico-tenant-id.md) |
 | 007 | [Migrar infraestrutura de VPS única para AWS com serviços gerenciados e scheduler dedicado](ADR-007-migracao-infraestrutura-vps-para-aws.md) | `Accepted` | 2021-06-07 | `relates to` [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md) |
@@ -24,8 +24,7 @@ Este catálogo reúne as decisões arquiteturais reconstruídas da **Horalis** n
 | 010 | [Criptografar CPF e notas clínicas em nível de campo com busca via cpf_hash (HMAC-SHA256)](ADR-010-criptografia-por-campo-e-hash-cpf.md) | `Accepted` | 2022-05-04 | — |
 | 011 | [Unificar multi-tenancy em schema único com coluna tenant_id e escopo global na aplicação](ADR-011-unificacao-multi-tenancy-schema-unico-tenant-id.md) | `Accepted` | 2022-05-20 | `supersedes` [ADR-002](ADR-002-multi-tenancy-schema-por-clinica.md); `depends on` [ADR-010](ADR-010-criptografia-por-campo-e-hash-cpf.md); `relates to` [ADR-006](ADR-006-autenticacao-api-com-laravel-sanctum.md) |
 | 012 | [Desacoplar efeitos colaterais de agendamento com eventos de domínio e listeners](ADR-012-eventos-de-dominio-mudanca-status-agendamento.md) | `Accepted` | 2022-10-04 | — |
-| 013 | [Adotar Laravel Scout com Meilisearch para busca de pacientes](ADR-013-busca-pacientes-scout-meilisearch.md) | `Rejected` | 2023-06-06 | — |
-| 014 | [Adotar WhatsApp via Meta Cloud API direta como canal principal de lembretes com fallback para SMS](ADR-014-whatsapp-cloud-api-principal-com-fallback-sms.md) | `Accepted` | 2023-09-12 | `amends` [ADR-004](ADR-004-interface-canais-lembrete-e-sms-twilio.md); `depends on` [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md) |
+| 013 | [Adotar WhatsApp via Meta Cloud API direta como canal principal de lembretes com fallback para SMS](ADR-013-whatsapp-cloud-api-principal-com-fallback-sms.md) | `Accepted` | 2023-09-12 | `amends` [ADR-004](ADR-004-interface-canais-lembrete-e-sms-twilio.md); `depends on` [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md) |
 
 ---
 
@@ -47,8 +46,7 @@ flowchart TD
     ADR010["ADR-010: Criptografia por Campo e cpf_hash (Accepted)"]
     ADR011["ADR-011: Multi-tenancy Schema Único tenant_id (Accepted)"]
     ADR012["ADR-012: Eventos de Domínio Agendamento (Accepted)"]
-    ADR013["ADR-013: Busca Scout e Meilisearch (Rejected)"]
-    ADR014["ADR-014: WhatsApp Cloud API e Fallback SMS (Accepted)"]
+    ADR013["ADR-013: WhatsApp Cloud API e Fallback SMS (Accepted)"]
 
     ADR004 -->|depends on| ADR003
     ADR005 -->|depends on| ADR001
@@ -62,11 +60,10 @@ flowchart TD
     ADR011 -->|supersedes| ADR002
     ADR011 -->|depends on| ADR010
     ADR011 -.->|relates to| ADR006
-    ADR014 -->|amends| ADR004
-    ADR014 -->|depends on| ADR003
+    ADR013 -->|amends| ADR004
+    ADR013 -->|depends on| ADR003
 
     style ADR002 fill:#f5f5f5,stroke:#999,stroke-dasharray: 5 5,color:#666
-    style ADR013 fill:#fdecea,stroke:#d32f2f,color:#b71c1c
 ```
 
 ---
@@ -77,6 +74,7 @@ Pela **regra dos 3 Es**, uma decisão pede ADR somente quando é simultaneamente
 
 | Candidato avaliado | Evidência | Avaliação pelos 3 Es (por que ficou de fora) |
 |--------------------|-----------|----------------------------------------------|
+| **Prova de conceito (POC) de busca de pacientes com Laravel Scout e Meilisearch** | Commits da POC `a08461f`, `0494bd3` (`2023-05-16`), `8629f57` (`2023-05-18`) e reverts `a9de541`, `307e564`, `c99efbb` (`2023-06-06`); `contexto/slack/geral.md` (`2023-05-09` a `2023-06-07`) | **Não Estável, não Estrutural no sistema atual:** experimento temporário aprovado como teste de duas semanas e revertido integralmente em três commits (`a9de541`, `307e564`, `c99efbb`) antes de se consolidar, sem deixar vestígios no código ou na topologia vigentes (a busca por nome permaneceu no PostgreSQL). Uma POC descartada e trivialmente revertida não atende ao critério de estabilidade nem altera de forma duradoura a estrutura do sistema. |
 | **Troca do `php-cs-fixer` pelo Laravel Pint** | Commits `d179407` e `97ab0bf` (`2023-01-10`); `contexto/slack/geral.md` (`2023-01-10`) | **Não Estrutural, não Estável:** ferramenta de formatação de estilo em tempo de desenvolvimento (`pint.json`). Não afeta arquitetura, contratos ou execução em produção e pode ser trocada facilmente. |
 | **Ajuste de `timeout`, `tries` e `backoff` dos jobs de lembrete e worker** | Commit `83763e2` (`2024-03-12`); `contexto/slack/arquitetura.md` (`2024-03-12`) | **Não Estrutural, não Estável:** calibração operacional de parâmetros de resiliência (`$timeout = 30`, `$tries = 3`, `$backoff = [30, 120, 300]`, `--timeout=60`) sobre a fila já decidida na ADR-003; ajustável em poucas linhas sem impacto estrutural. |
 | **Correção do fuso horário no disparo de lembretes (3h adiantados)** | Commit `81c9949` (`2022-11-08`); `contexto/slack/geral.md` (`2022-11-08`) | **Não Estrutural, não Evidente:** correção de bug (hotfix) substituindo `now()` em UTC do PostgreSQL pelo horário da clínica calculado em PHP. Não constitui escolha arquitetural. |

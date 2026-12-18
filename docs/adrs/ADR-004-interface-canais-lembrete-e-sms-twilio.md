@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2020-03-10
 - **Depends on:** [ADR-003](ADR-003-fila-redis-e-worker-para-lembretes.md)
-- **Amended by:** [ADR-014](ADR-014-whatsapp-cloud-api-principal-com-fallback-sms.md)
+- **Amended by:** [ADR-013](ADR-013-whatsapp-cloud-api-principal-com-fallback-sms.md)
 
 ## Contexto
 
@@ -26,12 +26,12 @@ Desacoplar o envio de lembretes por meio da interface `App\Lembretes\CanalLembre
 ## Consequências
 
 ### Positivas
-- Desacoplou o job `EnviarLembreteAgendamento` dos provedores externos, facilitando testes automatizados e permitindo adicionar posteriormente o canal `LogCanal` (para desenvolvimento local) e o canal WhatsApp com fallback ([ADR-014](ADR-014-whatsapp-cloud-api-principal-com-fallback-sms.md)) praticamente sem alterar o job.
+- Desacoplou o job `EnviarLembreteAgendamento` dos provedores externos, facilitando testes automatizados e permitindo adicionar posteriormente o canal `LogCanal` (para desenvolvimento local) e o canal WhatsApp com fallback ([ADR-013](ADR-013-whatsapp-cloud-api-principal-com-fallback-sms.md)) praticamente sem alterar o job.
 - Reduziu a dependência da leitura de e-mails pelos pacientes com entrega rápida em produção (piloto nas 3 clínicas parceiras em 2020-03-16).
 
 ### Negativas
 - Introduziu custo variável por mensagem enviada ("uns centavos" por SMS) e dependência de disponibilidade de um provedor HTTP externo (Twilio).
-- A taxa de faltas ainda permaneceu relevante (18% no piloto medido em 2023) e o custo por SMS motivou posteriormente a emenda da [ADR-014](ADR-014-whatsapp-cloud-api-principal-com-fallback-sms.md) para priorizar WhatsApp e manter SMS como fallback.
+- A taxa de faltas ainda permaneceu relevante (18% no piloto medido em 2023) e o custo por SMS motivou posteriormente a emenda da [ADR-013](ADR-013-whatsapp-cloud-api-principal-com-fallback-sms.md) para priorizar WhatsApp e manter SMS como fallback.
 - A ausência de seleção por clínica exigiu configuração única global via ambiente.
 - **Needs Input:** A planilha com o custo unitário exato por SMS mencionada por Marcos Teixeira no Slack (`2020-03-11`) não foi exportada nos rastros.
 
